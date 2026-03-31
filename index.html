@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>হাসির বাজার - বিনোদনের সেরা ঠিকানা</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-firestore-compat.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <style>
+        :root { --primary: #fbbf24; --bg: #f8fafc; }
+        body { background: var(--bg); color: #1e293b; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+        
+        /* Header & Logo */
+        .glass-nav { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); border-bottom: 1px solid #e2e8f0; sticky: top; z-index: 50; }
+        
+        /* Video Cards */
+        .video-card { background: white; border-radius: 12px; transition: 0.3s; position: relative; border: 1px solid #e2e8f0; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); }
+        .video-card:hover { transform: translateY(-5px); box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+        
+        /* Search Bar */
+        .search-bar { background: white; border: 2px solid #cbd5e1; border-radius: 12px; transition: 0.3s; color: #334155; }
+        .search-bar:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.1); }
+        
+        /* Dropdown & Buttons */
+        .three-dot { position: absolute; top: 10px; right: 10px; cursor: pointer; color: white; background: rgba(0,0,0,0.4); padding: 5px 10px; border-radius: 50%; z-index: 5; }
+        .menu-dropdown { display: none; position: absolute; right: 10px; top: 40px; background: white; border-radius: 8px; z-index: 10; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid #f1f5f9; }
+        
+        /* Contact Pills */
+        .contact-pill { background: white; border: 1px solid #e2e8f0; padding: 10px 15px; border-radius: 10px; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+        .contact-pill:hover { background: #f1f5f9; border-color: var(--primary); }
+
+        .deactive-screen { position: fixed; inset: 0; background: white; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="maintenance" class="deactive-screen hidden">
+        <img src="https://cdn-icons-png.flaticon.com/512/595/595067.png" class="w-32 mb-6">
+        <h1 class="text-3xl font-bold text-slate-800">সাইটটি এখন বন্ধ আছে</h1>
+        <p id="maintenanceReason" class="text-slate-500 mt-2 max-w-md"></p>
+    </div>
+
+    <nav class="glass-nav p-4">
+        <div class="max-w-7xl mx-auto flex flex-col items-center">
+            <img id="siteLogo" src="" class="h-14 w-14 rounded-full border-2 border-amber-400 mb-2 hidden object-cover">
+            <h1 id="siteName" class="text-2xl font-bold text-slate-800 tracking-tight">হাসির বাজার</h1>
+            <p id="siteAddress" class="text-xs text-slate-400 font-medium"></p>
+        </div>
+    </nav>
+
+    <div class="swiper mySwiper w-full h-56 md:h-[400px]">
+        <div class="swiper-wrapper" id="bannerContainer"></div>
+        <div class="swiper-pagination"></div>
+    </div>
+
+    <div class="max-w-3xl mx-auto px-6 -mt-8 relative z-10">
+        <div class="relative">
+            <input type="text" id="searchBox" class="search-bar w-full py-4 px-14 shadow-xl" placeholder="ভিডিওর নাম দিয়ে সার্চ করুন...">
+            <i class="fas fa-search absolute left-5 top-5 text-slate-400"></i>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto p-6 mt-10">
+        <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-2">
+            <span class="w-2 h-8 bg-amber-400 rounded-full"></span> লেটেস্ট ভিডিও
+        </h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8" id="videoGrid"></div>
+    </main>
+
+    <footer class="bg-white border-t border-slate-200 mt-20 pt-12 pb-8">
+        <div class="max-w-7xl mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
+                <div class="md:col-span-2">
+                    <h3 class="text-lg font-bold text-slate-800 mb-6">যোগাযোগ করুন</h3>
+                    <div id="footerContact" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800 mb-6">আমাদের সোশ্যাল মিডিয়া</h3>
+                    <div id="footerSocial" class="flex flex-wrap gap-4"></div>
+                </div>
+            </div>
+            <div class="mt-16 pt-8 border-t border-slate-100 text-center">
+                <p class="text-slate-400 text-sm">© 2026 <span class="text-amber-500 font-bold">হাসির বাজার</span>. All Rights Reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyDnUvVfNHorHB_CYtWVGCRGfmVqDVP6PfQ",
+            authDomain: "hashir-bazar.firebaseapp.com",
+            projectId: "hashir-bazar",
+            storageBucket: "hashir-bazar.firebasestorage.app",
+            messagingSenderId: "311614427607",
+            appId: "1:311614427607:web:90d45a9fc82226714ebb92"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let allVideos = [];
+        let siteDeletePass = "";
+
+        async function loadSiteData() {
+            const settingsDoc = await db.collection("settings").doc("main").get();
+            if (settingsDoc.exists) {
+                const data = settingsDoc.data();
+                
+                if (data.status === 'inactive') {
+                    document.getElementById('maintenance').classList.remove('hidden');
+                    document.getElementById('maintenanceReason').innerText = data.reason || "অ্যাডমিন এই সাইটটি সাময়িকভাবে বন্ধ রেখেছেন।";
+                    return;
+                }
+
+                document.getElementById('siteName').innerText = data.siteName || "হাসির বাজার";
+                document.getElementById('siteAddress').innerText = data.address || "";
+                siteDeletePass = data.deletePass;
+                
+                if(data.logo) {
+                    const logoImg = document.getElementById('siteLogo');
+                    logoImg.src = data.logo;
+                    logoImg.classList.remove('hidden');
+                }
+
+                // Banners
+                const bannerWrapper = document.getElementById('bannerContainer');
+                data.banners.forEach(url => {
+                    bannerWrapper.innerHTML += `<div class="swiper-slide"><img src="${url}" class="w-full h-full object-cover"></div>`;
+                });
+                new Swiper(".mySwiper", { 
+                    pagination: { el: ".swiper-pagination", clickable: true }, 
+                    autoplay: { delay: 4000, disableOnInteraction: false }, 
+                    loop: true,
+                    effect: 'fade',
+                    fadeEffect: { crossFade: true }
+                });
+
+                // Contacts (Clickable)
+                const contactDiv = document.getElementById('footerContact');
+                data.emails.forEach(e => {
+                    contactDiv.innerHTML += `
+                        <a href="mailto:${e}" class="contact-pill">
+                            <i class="fas fa-envelope text-blue-500"></i>
+                            <span class="text-sm font-medium truncate">${e}</span>
+                        </a>`;
+                });
+                data.phones.forEach(p => {
+                    contactDiv.innerHTML += `
+                        <a href="tel:${p}" class="contact-pill">
+                            <i class="fas fa-phone-alt text-green-500"></i>
+                            <span class="text-sm font-medium">${p}</span>
+                        </a>`;
+                });
+
+                // Socials (Logos)
+                const socialDiv = document.getElementById('footerSocial');
+                data.socials.forEach(s => {
+                    socialDiv.innerHTML += `
+                        <a href="${s.link}" target="_blank" class="hover:scale-110 transition-transform">
+                            <img src="${s.logo}" title="${s.name}" class="h-12 w-12 rounded-full border border-slate-200 shadow-sm p-1 bg-white">
+                        </a>`;
+                });
+            }
+
+            const videoSnapshot = await db.collection("videos").orderBy("createdAt", "desc").get();
+            videoSnapshot.forEach(doc => allVideos.push({ id: doc.id, ...doc.data() }));
+            displayVideos(allVideos);
+        }
+
+        function displayVideos(videos) {
+            const grid = document.getElementById('videoGrid');
+            grid.innerHTML = "";
+            videos.forEach(v => {
+                const videoId = getYoutubeId(v.link);
+                grid.innerHTML += `
+                    <div class="video-card overflow-hidden">
+                        <div class="three-dot" onclick="event.stopPropagation(); toggleMenu('${v.id}')"><i class="fas fa-ellipsis-v"></i></div>
+                        <div id="menu-${v.id}" class="menu-dropdown">
+                            <button onclick="confirmDelete('${v.id}')" class="text-red-500 px-6 py-3 hover:bg-red-50 w-full rounded-lg text-sm font-bold flex items-center gap-2">
+                                <i class="fas fa-trash"></i> ডিলিট ভিডিও
+                            </button>
+                        </div>
+                        <iframe class="w-full h-52" src="https://www.youtube.com/embed/${videoId}" frameborder="0" allowfullscreen></iframe>
+                        <div class="p-5">
+                            <h3 class="font-bold text-slate-800 text-lg mb-2 line-clamp-1">${v.title}</h3>
+                            <p class="text-slate-500 text-sm line-clamp-2 leading-relaxed">${v.desc}</p>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function getYoutubeId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+
+        function toggleMenu(id) {
+            const allMenus = document.querySelectorAll('.menu-dropdown');
+            allMenus.forEach(m => { if(m.id !== `menu-${id}`) m.style.display = 'none'; });
+            const menu = document.getElementById(`menu-${id}`);
+            menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        }
+
+        async function confirmDelete(id) {
+            const pass = prompt("অ্যাডমিন পাসওয়ার্ড প্রদান করুন:");
+            if(pass === siteDeletePass) {
+                await db.collection("videos").doc(id).delete();
+                alert("সাফল্যের সাথে ডিলিট করা হয়েছে!");
+                location.reload();
+            } else {
+                alert("ভুল পাসওয়ার্ড!");
+            }
+        }
+
+        document.getElementById('searchBox').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const filtered = allVideos.filter(v => v.title.toLowerCase().includes(term) || v.desc.toLowerCase().includes(term));
+            displayVideos(filtered);
+        });
+
+        window.onclick = function() { document.querySelectorAll('.menu-dropdown').forEach(m => m.style.display = 'none'); }
+
+        loadSiteData();
+    </script>
+</body>
+  </html>
